@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dokumentasi Pengambilan LPG</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6f4;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    .panel {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px #0001;
+    }
+
+    h2 {
+      text-align: center;
+      color: #16834a;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .kamera {
+      background: #16834a;
+      color: white;
+    }
+
+    .ulang {
+      background: #e8edf0;
+      color: #222;
+    }
+
+    .gunakan {
+      background: #16834a;
+      color: white;
+    }
+
+    #pratinjau {
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      display: none;
+      margin-top: 15px;
+      border-radius: 8px;
+      background: #eee;
+    }
+
+    #namaFile {
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      color: #555;
+      margin-top: 10px;
+    }
+
+    #status {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .catatan {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="panel">
+    <h2>Dokumentasi Pengambilan LPG</h2>
+
+    <p class="catatan">
+      Ambil foto sebagai bukti dokumentasi pengambilan LPG.
+      Periksa hasil foto sebelum digunakan.
+    </p>
+
+    <input
+      type="file"
+      id="inputFoto"
+      accept="image/*"
+      capture="environment"
+      hidden
+    >
+
+    <button class="kamera" onclick="bukaKamera()">
+      📷 BUKA KAMERA
+    </button>
+
+    <img id="pratinjau" alt="Pratinjau foto dokumentasi">
+
+    <div id="namaFile"></div>
+
+    <button
+      class="ulang"
+      id="btnUlang"
+      onclick="bukaKamera()"
+      style="display:none">
+      AMBIL ULANG
+    </button>
+
+    <button
+      class="gunakan"
+      id="btnGunakan"
+      onclick="gunakanFoto()"
+      style="display:none">
+      GUNAKAN FOTO
+    </button>
+
+    <div id="status">
+      Belum ada foto yang dipilih.
+    </div>
+  </div>
+
+  <script>
+    let fotoTerpilih = null;
+    let urlPratinjau = null;
+
+    function bukaKamera() {
+      document.getElementById('inputFoto').click();
+    }
+
+    document.getElementById('inputFoto')
+      .addEventListener('change', function() {
+        const file = this.files && this.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+          alert('File harus berupa gambar.');
+          this.value = '';
+          return;
+        }
+
+        fotoTerpilih = file;
+
+        if (urlPratinjau) {
+          URL.revokeObjectURL(urlPratinjau);
+        }
+
+        urlPratinjau = URL.createObjectURL(file);
+
+        document.getElementById('pratinjau').src =
+          urlPratinjau;
+
+        document.getElementById('pratinjau').style.display =
+          'block';
+
+        document.getElementById('namaFile').textContent =
+          'Nama file: ' + file.name;
+
+        document.getElementById('btnUlang').style.display =
+          'block';
+
+        document.getElementById('btnGunakan').style.display =
+          'block';
+
+        document.getElementById('status').textContent =
+          'Periksa foto. Jika sesuai, tekan GUNAKAN FOTO.';
+      });
+
+    function gunakanFoto() {
+      if (!fotoTerpilih) return;
+
+      document.getElementById('status').textContent =
+        'Foto siap digunakan: ' + fotoTerpilih.name;
+
+      // Pengiriman ke Google Drive akan ditambahkan
+      // setelah pratinjau berhasil diuji.
+    }
+  </script>
+</body>
+</html>
