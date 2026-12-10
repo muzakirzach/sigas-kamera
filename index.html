@@ -294,7 +294,11 @@
               }, '*');
 
               pesan.textContent =
-                'Kode QR sudah dikirim. Silakan kembali ke SI-GAS.';
+                'QR berhasil dibaca. Kembali ke SI-GAS...';
+              
+              setTimeout(function() {
+                window.close();
+              }, 500);
             } else {
               pesan.textContent =
                 'Kode QR terbaca: ' + kodeQR +
