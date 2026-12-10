@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dokumentasi Pengambilan LPG</title>
+  <title>SI-GAS 3 KG - Kamera</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
 
   <style>
     body {
@@ -24,7 +26,15 @@
       box-shadow: 0 2px 10px #0001;
     }
 
-    h2 { text-align: center; color: #16834a; }
+    h2 {
+      text-align: center;
+      color: #16834a;
+    }
+
+    h3 {
+      margin-top: 25px;
+      color: #16834a;
+    }
 
     button {
       width: 100%;
@@ -32,17 +42,17 @@
       margin-top: 12px;
       border: 0;
       border-radius: 8px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
     }
 
-    .kamera, .gunakan {
+    .kamera, .gunakan, .scan {
       background: #16834a;
       color: white;
     }
 
-    .galeri, .ulang {
+    .galeri, .ulang, .tutup {
       background: #e8edf0;
       color: #222;
     }
@@ -57,16 +67,12 @@
       background: #eee;
     }
 
-    #namaFile {
+    #namaFile, #status, #statusQR {
       overflow-wrap: anywhere;
       font-size: 13px;
-      margin-top: 10px;
-    }
-
-    #status {
-      font-size: 13px;
-      text-align: center;
       margin-top: 12px;
+      text-align: center;
+      line-height: 1.5;
     }
 
     .catatan {
@@ -75,13 +81,29 @@
       line-height: 1.5;
     }
 
-    .hidden { display: none; }
+    .hidden {
+      display: none;
+    }
+
+    #qr-reader {
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    hr {
+      margin-top: 25px;
+      border: 0;
+      border-top: 1px solid #ddd;
+    }
   </style>
 </head>
 
 <body>
   <div class="panel">
-    <h2>Dokumentasi Pengambilan LPG</h2>
+
+    <h2>SI-GAS 3 KG</h2>
+
+    <h3>Dokumentasi Pengambilan LPG</h3>
 
     <p class="catatan">
       Silakan ambil foto langsung atau pilih foto JPG
@@ -128,10 +150,37 @@
     <div id="status">
       Belum ada foto yang dipilih.
     </div>
+
+    <hr>
+
+    <h3>Pemindai QR Kartu Keluarga</h3>
+
+    <p class="catatan">
+      Tekan tombol di bawah untuk membuka kamera
+      dan membaca QR kartu keluarga.
+    </p>
+
+    <button class="scan" onclick="mulaiScanQR()">
+      📷 MULAI PINDAI QR
+    </button>
+
+    <div id="qr-reader" class="hidden"></div>
+
+    <div id="statusQR">
+      Pemindai QR belum diaktifkan.
+    </div>
+
+    <button class="tutup hidden" id="btnTutupQR"
+      onclick="hentikanScanQR()">
+      TUTUP PEMINDAI QR
+    </button>
+
   </div>
 
   <script>
     let fotoTerpilih = null;
+    let pemindaiQR = null;
+    let qrSudahTerbaca = false;
 
     function bukaKamera() {
       document.getElementById('inputKamera').click();
@@ -153,6 +202,7 @@
       if (!file) return;
 
       const namaValid = /\.(jpg|jpeg|png|webp)$/i.test(file.name);
+
       if (!file.type.startsWith('image/') && !namaValid) {
         alert('File harus berupa gambar JPG, PNG, atau WEBP.');
         event.target.value = '';
@@ -185,8 +235,6 @@
       };
 
       reader.readAsDataURL(file);
-
-      // Mengizinkan pemilihan file yang sama lagi.
       event.target.value = '';
     }
 
@@ -196,6 +244,114 @@
       document.getElementById('status').textContent =
         'Foto siap digunakan: ' + fotoTerpilih.name;
     }
+
+    // PEMINDAI QR KARTU KELUARGA
+
+    function mulaiScanQR() {
+      const area = document.getElementById('qr-reader');
+      const pesan = document.getElementById('statusQR');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        pesan.textContent = 'Pustaka QR gagal dimuat.';
+        return;
+      }
+
+      if (pemindaiQR !== null) {
+        pesan.textContent = 'Pemindai sudah aktif.';
+        return;
+      }
+
+      qrSudahTerbaca = false;
+      area.classList.remove('hidden');
+
+      document.getElementById('btnTutupQR')
+        .classList.remove('hidden');
+
+      pesan.textContent = 'Meminta izin kamera...';
+
+      pemindaiQR = new Html5Qrcode('qr-reader');
+
+      pemindaiQR.start(
+        { facingMode: 'environment' },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+
+        function(kodeQR) {
+          if (qrSudahTerbaca) return;
+
+          qrSudahTerbaca = true;
+
+          hentikanScanQR().then(function() {
+            pesan.textContent =
+              'QR berhasil dibaca. Mengirim kode ke SI-GAS...';
+
+            if (window.opener && !window.opener.closed) {
+              window.opener.postMessage({
+                type: 'SIGAS_QR_RESULT',
+                kodeQR: kodeQR
+              }, '*');
+
+              pesan.textContent =
+                'Kode QR sudah dikirim. Silakan kembali ke SI-GAS.';
+            } else {
+              pesan.textContent =
+                'Kode QR terbaca: ' + kodeQR +
+                '. Halaman SI-GAS tidak ditemukan.';
+            }
+          });
+        },
+
+        function() {}
+
+      ).then(function() {
+        pesan.textContent =
+          'Kamera aktif. Arahkan QR kartu ke kamera.';
+      }).catch(function(error) {
+        pemindaiQR = null;
+        area.classList.add('hidden');
+
+        document.getElementById('btnTutupQR')
+          .classList.add('hidden');
+
+        pesan.textContent =
+          'Kamera gagal dibuka: ' + error;
+      });
+    }
+
+    function hentikanScanQR() {
+      if (pemindaiQR === null) {
+        document.getElementById('qr-reader')
+          .classList.add('hidden');
+
+        document.getElementById('btnTutupQR')
+          .classList.add('hidden');
+
+        return Promise.resolve();
+      }
+
+      const scanner = pemindaiQR;
+
+      return scanner.stop().then(function() {
+        scanner.clear();
+
+        pemindaiQR = null;
+
+        document.getElementById('qr-reader')
+          .classList.add('hidden');
+
+        document.getElementById('btnTutupQR')
+          .classList.add('hidden');
+
+      }).catch(function(error) {
+        document.getElementById('statusQR').textContent =
+          'Pemindai gagal dihentikan: ' + error;
+
+        pemindaiQR = null;
+      });
+    }
   </script>
+
 </body>
 </html>
